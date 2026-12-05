@@ -1,0 +1,16 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:tally-test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;LOCK_TIMEOUT=10000;DB_CLOSE_DELAY=-1
+  main:
+    banner-mode: off
+
+tally:
+  outbox:
+    relay-enabled: false   # tests drive the relay explicitly
+
+logging:
+  level:
+    com.tally: WARN
+    tally.events: WARN
+    # Expected unique-key violations from the idempotency race test; the service handles them.
+    org.hibernate.engine.jdbc.spi.SqlExceptionHelper: OFF

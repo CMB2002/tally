@@ -1,0 +1,22 @@
+# Local development: in-memory H2 (PostgreSQL mode), demo users and the built-in token endpoint.
+spring:
+  datasource:
+    url: jdbc:h2:mem:tally;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;LOCK_TIMEOUT=10000;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+
+tally:
+  security:
+    # DEV ONLY. Production must supply TALLY_JWT_SECRET (see application-prod.yml).
+    jwt-secret: ${TALLY_JWT_SECRET:dev-only-insecure-signing-key-0123456789abcdef}
+    token-endpoint-enabled: true
+    users:
+      - username: alice
+        password: "{bcrypt}$2a$10$Udbp8faw0bahGV5n3t.cIOLOOZsmL4W.FVIj5.cNMqWAKqIiGNRVG"   # alice-demo-pass
+        roles: [USER]
+      - username: bob
+        password: "{bcrypt}$2a$10$LVEwvXVrrZ3wI9zUFkexmubxCJotfEaZbEJiXPYwjiF2wOcIk83Aq"   # bob-demo-pass
+        roles: [USER]
+      - username: admin
+        password: "{bcrypt}$2a$10$yNrhbjhRrVKcc4q5MVHbXu.KMqxHyIYLwWU3N6T9.2wBKKu7YIqj."   # admin-demo-pass
+        roles: [USER, ADMIN]

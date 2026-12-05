@@ -1,0 +1,23 @@
+# Production: PostgreSQL, structured JSON logs, secrets only from the environment.
+spring:
+  datasource:
+    url: ${TALLY_DB_URL}
+    username: ${TALLY_DB_USER}
+    password: ${TALLY_DB_PASSWORD}
+    hikari:
+      maximum-pool-size: ${TALLY_DB_POOL_SIZE:20}
+
+logging:
+  structured:
+    format:
+      console: ecs
+
+tally:
+  security:
+    token-endpoint-enabled: false   # tokens come from the organisation's IdP
+
+springdoc:
+  api-docs:
+    enabled: false      # don't publish the API surface in production
+  swagger-ui:
+    enabled: false

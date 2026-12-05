@@ -1,0 +1,37 @@
+# Production-like local stack: Tally (prod profile) + PostgreSQL 17.
+#
+#   export TALLY_JWT_SECRET=$(openssl rand -base64 48)
+#   docker compose up --build
+#
+# The prod profile disables the demo token endpoint, so mint tokens with your IdP, or run with
+# SPRING_PROFILES_ACTIVE=dev for the built-in one.
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: tally
+      POSTGRES_USER: tally
+      POSTGRES_PASSWORD: ${TALLY_DB_PASSWORD:-tally-local-only}
+    ports: ["5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tally -d tally"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  tally:
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      TALLY_DB_URL: jdbc:postgresql://postgres:5432/tally
+      TALLY_DB_USER: tally
+      TALLY_DB_PASSWORD: ${TALLY_DB_PASSWORD:-tally-local-only}
+      TALLY_JWT_SECRET: ${TALLY_JWT_SECRET:?set TALLY_JWT_SECRET (>= 32 chars)}
+    ports: ["8080:8080"]
+
+volumes:
+  pgdata:

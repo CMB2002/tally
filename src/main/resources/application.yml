@@ -1,0 +1,59 @@
+spring:
+  application:
+    name: tally
+  threads:
+    virtual:
+      enabled: true          # Java 21 virtual threads for request handling and @Scheduled
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate     # Flyway owns the schema; Hibernate only verifies the mapping
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+  jackson:
+    default-property-inclusion: non_null
+    deserialization:
+      fail-on-unknown-properties: true
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  shutdown: graceful
+  error:
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, metrics, prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true      # /actuator/health/liveness and /readiness for Kubernetes
+      show-details: when-authorized
+  info:
+    build:
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+tally:
+  security:
+    jwt-secret: ${TALLY_JWT_SECRET}
+    issuer: tally
+    token-ttl: PT15M
+  outbox:
+    relay-enabled: true
+    poll-interval: PT1S
+    batch-size: 100

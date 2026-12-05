@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: verify (${{ matrix.database }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        database: [h2, postgres]
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: tally
+          POSTGRES_USER: tally
+          POSTGRES_PASSWORD: tally
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U tally" --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - name: Point the test suite at PostgreSQL
+        if: matrix.database == 'postgres'
+        run: |
+          echo "SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/tally" >> "$GITHUB_ENV"
+          echo "SPRING_DATASOURCE_USERNAME=tally" >> "$GITHUB_ENV"
+          echo "SPRING_DATASOURCE_PASSWORD=tally" >> "$GITHUB_ENV"
+      - name: Build, test, coverage gate
+        run: ./mvnw -B verify
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reports-${{ matrix.database }}
+          path: |
+            target/surefire-reports
+            target/site/jacoco
+
+  image:
+    needs: verify
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build container image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          tags: tally:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
